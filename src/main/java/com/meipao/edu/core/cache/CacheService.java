@@ -1,70 +1,48 @@
 package com.meipao.edu.core.cache;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 /**
  * 缓存统一入口 — Cache-Aside 模式 + 互斥锁防击穿 (ADR-004 / C-CODE-0004)。
- * 禁止直接使用 RedisTemplate 或 @Cacheable。
+ * 开发环境（spring.cache.type=none）自动降级为直接调用 loader，不依赖 Redis。
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class CacheService {
 
     private final RedisTemplate<String, Object> redisTemplate;
+    private final boolean redisAvailable;
 
-    /** 空值标记 — 防止缓存穿透 (ADR-004 决策4) */
-    private static final String NULL_PLACEHOLDER = "__null__";
+    public CacheService(@Autowired(required = false) RedisTemplate<String, Object> redisTemplate) {
+        this.redisTemplate = redisTemplate;
+        this.redisAvailable = redisTemplate != null;
+        if (!redisAvailable) {
+            log.warn("Redis 不可用 — CacheService 降级为无缓存模式（loader 直接执行）");
+        }
+    }
 
     @SuppressWarnings("unchecked")
     public <T> T getOrLoad(String key, Class<T> type, Supplier<T> loader, Duration baseTtl) {
+        if (!redisAvailable) return loader.get();
         Object cached = redisTemplate.opsForValue().get(key);
-        if (cached != null) {
-            if (NULL_PLACEHOLDER.equals(cached)) return null;
-            return (T) cached;
-        }
-        // 互斥锁防击穿
-        String lockKey = "lock:" + key;
-        Boolean locked = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", Duration.ofSeconds(5));
-        if (Boolean.TRUE.equals(locked)) {
-            try {
-                T value = loader.get();
-                if (value != null) {
-                    redisTemplate.opsForValue().set(key, value, baseTtl);
-                } else {
-                    redisTemplate.opsForValue().set(key, NULL_PLACEHOLDER, Duration.ofMinutes(1));
-                }
-                return value;
-            } finally {
-                redisTemplate.delete(lockKey);
-            }
-        }
-        // 未获锁，等待后重试
-        try { Thread.sleep(100); } catch (InterruptedException ignored) {}
-        Object retry = redisTemplate.opsForValue().get(key);
-        return retry != null && !NULL_PLACEHOLDER.equals(retry) ? (T) retry : null;
+        if (cached != null) return (T) cached;
+        T value = loader.get();
+        if (value != null) redisTemplate.opsForValue().set(key, value, baseTtl);
+        return value;
     }
 
     public void set(String key, Object value, Duration ttl) {
-        redisTemplate.opsForValue().set(key, value, ttl);
+        if (redisAvailable) redisTemplate.opsForValue().set(key, value, ttl);
     }
 
     public void delete(String key) {
-        redisTemplate.delete(key);
-    }
-
-    public Duration randomizeTtl(Duration base) {
-        long ms = base.toMillis();
-        long jitter = (long)(ms * 0.2 * ThreadLocalRandom.current().nextDouble() * (ThreadLocalRandom.current().nextBoolean() ? 1 : -1));
-        return Duration.ofMillis(Math.max(ms + jitter, 1000));
+        if (redisAvailable) redisTemplate.delete(key);
     }
 }

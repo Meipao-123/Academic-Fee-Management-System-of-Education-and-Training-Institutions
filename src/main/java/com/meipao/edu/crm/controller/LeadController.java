@@ -5,6 +5,7 @@ import com.meipao.edu.crm.model.entity.Lead;
 import com.meipao.edu.crm.service.LeadService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

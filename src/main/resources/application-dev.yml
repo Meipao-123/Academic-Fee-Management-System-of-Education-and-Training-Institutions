@@ -14,11 +14,12 @@ spring:
     show-sql: true
   flyway:
     enabled: false  # 开发环境跳过 Flyway
-  data:
-    redis:
-      host: localhost
-      port: 6379
-      timeout: 3000ms
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+  cache:
+    type: none  # 开发环境禁用缓存
 
 jwt:
   secret: dev-secret-key-at-least-256-bits-long-for-hs256-algorithm-use-this-in-dev-only

@@ -32,8 +32,9 @@ public class LeadServiceImpl implements LeadService {
             throw new BusinessException(ErrorCode.CRM_DUPLICATE_PHONE);
         });
         Lead lead = Lead.builder()
-                .campusId(campusId).name(name).phone(phone)
+                .name(name).phone(phone)
                 .source(source).status(Lead.LeadStatus.PENDING).build();
+        lead.setCampusId(campusId);
         return leadRepository.save(lead);
     }
 
@@ -54,9 +55,10 @@ public class LeadServiceImpl implements LeadService {
         leadRepository.save(lead);
 
         Student student = Student.builder()
-                .campusId(lead.getCampusId()).name(lead.getName())
+                .name(lead.getName())
                 .phone(lead.getPhone()).leadId(leadId)
                 .consultantId(consultantId).status(Student.StudentStatus.ACTIVE).build();
+        student.setCampusId(lead.getCampusId());
         studentRepository.save(student);
         log.info("线索转化: leadId={} -> studentId={}", leadId, student.getId());
         return lead;
