@@ -52,3 +52,4 @@ npm-debug.log*
 # Maven 构建输出
 # ============================================================
 target/
+frontend/node_modules/
