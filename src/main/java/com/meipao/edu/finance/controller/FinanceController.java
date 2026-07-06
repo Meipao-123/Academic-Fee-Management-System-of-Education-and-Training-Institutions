@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/finance")
@@ -20,6 +21,11 @@ public class FinanceController {
     @GetMapping("/ledgers")
     public ApiResponse<String> listLedgers() {
         return ApiResponse.success("ledgers"); // 台账暂保持骨架
+    }
+
+    @GetMapping("/refunds")
+    public ApiResponse<List<Refund>> listRefunds() {
+        return ApiResponse.success(refundService.listAll());
     }
 
     @PostMapping("/refunds")

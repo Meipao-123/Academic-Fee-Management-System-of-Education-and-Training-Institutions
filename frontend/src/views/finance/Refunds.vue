@@ -42,7 +42,10 @@ import { ElMessage } from 'element-plus'
 const refunds = ref([]), showDialog = ref(false)
 const form = ref({ orderId:1, studentId:1, amount:500, reason:'', campusId:1 })
 
-const loadRefunds = async () => { /* TODO: 需要后端列表接口 */ }
+const loadRefunds = async () => {
+  const res = await api.get('/finance/refunds')
+  refunds.value = res.data || []
+}
 const applyRefund = async () => {
   await api.post('/finance/refunds', form.value)
   ElMessage.success('退费申请已提交'); showDialog.value = false
@@ -52,4 +55,5 @@ const approve = async (id, approved) => {
   ElMessage.success(approved?'已批准':'已驳回')
 }
 const statusTag = (s) => ({ APPLIED:'warning', FINANCE:'', APPROVED:'success', REJECTED:'danger' }[s]||'')
+loadRefunds()
 </script>

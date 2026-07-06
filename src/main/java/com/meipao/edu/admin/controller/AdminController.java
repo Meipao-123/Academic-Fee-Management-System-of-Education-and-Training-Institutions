@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
@@ -17,8 +19,8 @@ public class AdminController {
     private final UserService userService;
 
     @GetMapping("/users")
-    public ApiResponse<String> listUsers() {
-        return ApiResponse.success("users"); // 用户列表暂骨架
+    public ApiResponse<List<User>> listUsers() {
+        return ApiResponse.success(userService.listAll());
     }
 
     @PostMapping("/users")

@@ -39,9 +39,16 @@ import { ElMessage } from 'element-plus'
 const users = ref([]), showDialog = ref(false)
 const form = ref({ username:'', password:'', role:'CONSULTANT', campusId:1 })
 
+const loadUsers = async () => {
+  const res = await api.get('/admin/users')
+  users.value = res.data || []
+}
+
 const createUser = async () => {
   await api.post('/admin/users', form.value)
   ElMessage.success('用户创建成功'); showDialog.value = false
   form.value = { username:'', password:'', role:'CONSULTANT', campusId:1 }
+  loadUsers()
 }
+loadUsers()
 </script>

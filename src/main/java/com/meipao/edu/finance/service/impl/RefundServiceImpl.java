@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -73,5 +74,10 @@ public class RefundServiceImpl implements RefundService {
         // 简化计算：订单金额 × 0.9（实际应查询订单+已上课时+阶梯规则）
         // 此处为骨架实现，完整策略见后续 CR 变更文档
         return new BigDecimal("2699.10").setScale(2, RoundingMode.HALF_UP);
+    }
+
+    @Override
+    public List<Refund> listAll() {
+        return refundRepository.findAll();
     }
 }

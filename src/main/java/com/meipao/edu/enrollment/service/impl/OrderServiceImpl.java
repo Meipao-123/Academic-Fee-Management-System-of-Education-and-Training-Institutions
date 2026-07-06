@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -64,6 +65,11 @@ public class OrderServiceImpl implements OrderService {
     public EnrollmentOrder getOrder(String orderNo) {
         return orderRepository.findByOrderNoAndDeletedFalse(orderNo)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ENR_ORDER_NOT_FOUND));
+    }
+
+    @Override
+    public List<EnrollmentOrder> listAll() {
+        return orderRepository.findAll();
     }
 
     @Override

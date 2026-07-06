@@ -10,12 +10,19 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/enrollment/orders")
 @RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
+
+    @GetMapping
+    public ApiResponse<List<EnrollmentOrder>> list() {
+        return ApiResponse.success(orderService.listAll());
+    }
 
     @PostMapping
     public ApiResponse<EnrollmentOrder> create(@Valid @RequestBody CreateOrderRequest req) {

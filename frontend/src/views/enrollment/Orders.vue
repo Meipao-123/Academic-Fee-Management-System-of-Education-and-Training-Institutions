@@ -44,7 +44,12 @@ import { ElMessage } from 'element-plus'
 const orders = ref([]), loading = ref(false), showDialog = ref(false)
 const form = ref({ studentId: 1, classId: 1, couponCode: '', campusId: 1 })
 
-const loadOrders = async () => { loading.value = true; const res = await api.get('/crm/leads'); loading.value = false }
+const loadOrders = async () => {
+  loading.value = true
+  const res = await api.get('/enrollment/orders')
+  orders.value = res.data || []
+  loading.value = false
+}
 const createOrder = async () => {
   await api.post('/enrollment/orders', form.value)
   ElMessage.success('订单创建成功'); showDialog.value = false; loadOrders()
