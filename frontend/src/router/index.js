@@ -9,6 +9,7 @@ const routes = [
       { path: '', name: 'Dashboard', component: () => import('../views/Dashboard.vue') },
       { path: 'crm', name: 'CRM', component: () => import('../views/crm/Leads.vue') },
       { path: 'enrollment', name: 'Enrollment', component: () => import('../views/enrollment/Orders.vue') },
+      { path: 'classes', name: 'Classes', component: () => import('../views/enrollment/Classes.vue') },
       { path: 'academic', name: 'Academic', component: () => import('../views/academic/Schedules.vue') },
       { path: 'finance', name: 'Finance', component: () => import('../views/finance/Refunds.vue') },
       { path: 'admin', name: 'Admin', component: () => import('../views/admin/Users.vue') }

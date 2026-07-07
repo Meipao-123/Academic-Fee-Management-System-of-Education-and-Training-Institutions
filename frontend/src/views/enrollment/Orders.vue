@@ -22,15 +22,29 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="showDialog" title="创建订单" width="400px">
+    <el-dialog v-model="showDialog" title="创建订单" width="500px">
       <el-form :model="form">
-        <el-form-item label="学员ID"><el-input-number v-model="form.studentId" /></el-form-item>
-        <el-form-item label="班级ID"><el-input-number v-model="form.classId" /></el-form-item>
+        <el-form-item label="学员姓名">
+          <el-autocomplete v-model="studentKeyword" :fetch-suggestions="searchStudents"
+            placeholder="输入姓名或电话" @select="onStudentSelect" style="width:100%"
+            :trigger-on-focus="true">
+            <template #default="{item}">{{ item.value }} — {{ item.phone }}</template>
+          </el-autocomplete>
+        </el-form-item>
+        <el-form-item label="学员电话" v-if="selectedStudent">
+          <el-tag>{{ selectedStudent.phone }}</el-tag>
+        </el-form-item>
+        <el-form-item label="班级名称">
+          <el-autocomplete v-model="classKeyword" :fetch-suggestions="searchClasses"
+            placeholder="输入班级名称" @select="onClassSelect" style="width:100%">
+            <template #default="{item}">{{ item.value }} (容量{{item.capacity}})</template>
+          </el-autocomplete>
+        </el-form-item>
         <el-form-item label="优惠码"><el-input v-model="form.couponCode" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showDialog=false">取消</el-button>
-        <el-button type="primary" @click="createOrder">创建</el-button>
+        <el-button type="primary" @click="createOrder" :disabled="!selectedStudent||!selectedClass">创建订单</el-button>
       </template>
     </el-dialog>
   </div>
@@ -42,25 +56,53 @@ import api from '../../api/index.js'
 import { ElMessage } from 'element-plus'
 
 const orders = ref([]), loading = ref(false), showDialog = ref(false)
-const form = ref({ studentId: 1, classId: 1, couponCode: '', campusId: 1 })
+const studentKeyword = ref(''), classKeyword = ref('')
+const selectedStudent = ref(null), selectedClass = ref(null)
+const form = ref({ couponCode: '', campusId: 1 })
 
-const loadOrders = async () => {
-  loading.value = true
-  const res = await api.get('/enrollment/orders')
-  orders.value = res.data || []
-  loading.value = false
+const loadOrders = async () => { loading.value = true; /* TODO: 订单列表查询 */ loading.value = false }
+
+const searchStudents = async (query, cb) => {
+  if (!query) { cb([]); return }
+  const res = await api.get('/crm/students/search', { params: { keyword: query } })
+  cb((res.data||[]).map(s => ({ value: s.name, phone: s.phone, student: s })))
 }
+
+const onStudentSelect = (item) => {
+  selectedStudent.value = item.student
+  studentKeyword.value = item.value
+}
+
+const searchClasses = async (query, cb) => {
+  if (!query) { cb([]); return }
+  const res = await api.get('/enrollment/classes', { params: { keyword: query } })
+  cb((res.data||[]).map(c => ({ value: c.name, capacity: c.maxCapacity, clazz: c })))
+}
+
+const onClassSelect = (item) => { selectedClass.value = item.clazz; classKeyword.value = item.value }
+
 const createOrder = async () => {
-  await api.post('/enrollment/orders', form.value)
-  ElMessage.success('订单创建成功'); showDialog.value = false; loadOrders()
+  await api.post('/enrollment/orders', {
+    studentId: selectedStudent.value.id,
+    classId: selectedClass.value.id,
+    couponCode: form.value.couponCode,
+    campusId: 1
+  })
+  ElMessage.success('订单创建成功')
+  showDialog.value = false
+  selectedStudent.value = null; selectedClass.value = null
+  studentKeyword.value = ''; classKeyword.value = ''
 }
+
 const pay = async (orderNo) => {
   await api.post(`/enrollment/orders/${orderNo}/payment`, { channel: 'WECHAT' })
   ElMessage.success('支付已发起')
 }
+
 const cancel = async (orderNo) => {
   await api.post(`/enrollment/orders/${orderNo}/cancel`)
   ElMessage.success('已取消')
 }
+
 loadOrders()
 </script>
