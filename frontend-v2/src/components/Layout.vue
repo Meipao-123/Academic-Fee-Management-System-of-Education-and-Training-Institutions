@@ -8,6 +8,7 @@
         <el-menu-item index="/"><el-icon><DataAnalysis /></el-icon> 仪表盘</el-menu-item>
         <el-menu-item index="/crm"><el-icon><User /></el-icon> 线索学员管理</el-menu-item>
         <el-menu-item index="/enrollment"><el-icon><ShoppingCart /></el-icon> 报名缴费</el-menu-item>
+        <el-menu-item index="/classes"><el-icon><School /></el-icon> 班级管理</el-menu-item>
         <el-menu-item index="/hours"><el-icon><Timer /></el-icon> 课时查询</el-menu-item>
         <el-menu-item index="/alerts"><el-icon><Bell /></el-icon> 续费预警</el-menu-item>
         <el-menu-item index="/academic"><el-icon><Calendar /></el-icon> 排课消课</el-menu-item>
