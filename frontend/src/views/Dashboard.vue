@@ -13,24 +13,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import api from '../api/index.js'
-
-const cards = ref([
-  { label: '今日营收', value: '...' },
-  { label: '新增线索', value: '...' },
-  { label: '班级总数', value: '...' },
-  { label: '满班率', value: '...' }
-])
-
-onMounted(async () => {
-  const res = await api.get('/report/dashboard')
-  const d = res.data
-  cards.value = [
-    { label: '今日营收', value: '¥' + (d.revenue || 0).toLocaleString() },
-    { label: '新增线索', value: d.newLeads || 0 },
-    { label: '班级总数', value: d.totalClasses || 0 },
-    { label: '满班率', value: (d.occupancyPct || 0) + '%' }
-  ]
-})
+const cards = [
+  { label: '今日营收', value: '¥12,580' },
+  { label: '续费率', value: '87.2%' },
+  { label: '满班率', value: '76.5%' },
+  { label: '新增线索', value: '23' }
+]
 </script>

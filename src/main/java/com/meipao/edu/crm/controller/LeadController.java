@@ -35,18 +35,6 @@ public class LeadController {
         return ApiResponse.success(leadService.convertToStudent(leadId, consultantId));
     }
 
-    @PutMapping("/{leadId}/status")
-    public ApiResponse<Lead> updateStatus(@PathVariable Long leadId,
-                                          @RequestParam Lead.LeadStatus status) {
-        return ApiResponse.success(leadService.updateStatus(leadId, status));
-    }
-
-    @DeleteMapping("/{leadId}")
-    public ApiResponse<String> deleteLead(@PathVariable Long leadId) {
-        leadService.deleteLead(leadId);
-        return ApiResponse.success("deleted");
-    }
-
     public record CreateLeadRequest(
             @NotBlank String name,
             @NotBlank String phone,

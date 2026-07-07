@@ -63,25 +63,4 @@ public class LeadServiceImpl implements LeadService {
         log.info("线索转化: leadId={} -> studentId={}", leadId, student.getId());
         return lead;
     }
-
-    @Override
-    @Auditable(action = "UPDATE_LEAD_STATUS", module = "CRM")
-    public Lead updateStatus(Long leadId, Lead.LeadStatus status) {
-        Lead lead = leadRepository.findById(leadId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.CRM_LEAD_NOT_FOUND));
-        lead.setStatus(status);
-        lead = leadRepository.save(lead);
-        log.info("线索状态变更: leadId={}, newStatus={}", leadId, status);
-        return lead;
-    }
-
-    @Override
-    @Auditable(action = "DELETE_LEAD", module = "CRM")
-    public void deleteLead(Long leadId) {
-        Lead lead = leadRepository.findById(leadId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.CRM_LEAD_NOT_FOUND));
-        lead.setDeleted(true);
-        leadRepository.save(lead);
-        log.info("线索软删除: leadId={}", leadId);
-    }
 }

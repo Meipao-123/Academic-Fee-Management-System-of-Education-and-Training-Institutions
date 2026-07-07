@@ -9,6 +9,4 @@ public interface LeadService {
     Lead createLead(Long campusId, String name, String phone, Lead.LeadSource source);
     List<Lead> listLeads(Lead.LeadStatus status, int page, int size);
     Lead convertToStudent(Long leadId, Long consultantId);
-    Lead updateStatus(Long leadId, Lead.LeadStatus status);
-    void deleteLead(Long leadId);
 }
