@@ -29,6 +29,16 @@ public class HoursAlertServiceImpl implements HoursAlertService {
     }
 
     @Override
+    public List<HoursAccount> getAllHoursAccounts() {
+        return hoursAccountRepository.findByDeletedFalseOrderByIdAsc();
+    }
+
+    @Override
+    public List<RenewalAlert> getAllAlerts() {
+        return alertRepository.findByDeletedFalseOrderByCreatedAtDesc();
+    }
+
+    @Override
     @Transactional
     public RenewalAlert createAlert(Long campusId, Long studentId, Long courseId, BigDecimal remainingHours, String level) {
         RenewalAlert alert = RenewalAlert.builder()

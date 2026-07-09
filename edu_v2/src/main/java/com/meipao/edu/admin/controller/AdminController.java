@@ -29,6 +29,17 @@ public class AdminController {
                 userService.createUser(req.campusId, req.username, req.password, req.role));
     }
 
+    @PutMapping("/users/{id}")
+    public ApiResponse<User> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequest req) {
+        return ApiResponse.success(userService.updateUser(id, req.username, req.role, req.status));
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ApiResponse<String> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        return ApiResponse.success("deleted");
+    }
+
     @PutMapping("/configs")
     public ApiResponse<String> updateConfig() {
         return ApiResponse.success("config_updated"); // 配置暂骨架
@@ -41,4 +52,5 @@ public class AdminController {
 
     public record CreateUserRequest(@NotNull Long campusId, @NotBlank String username,
                                     @NotBlank String password, @NotBlank String role) {}
+    public record UpdateUserRequest(String username, String role, String status) {}
 }

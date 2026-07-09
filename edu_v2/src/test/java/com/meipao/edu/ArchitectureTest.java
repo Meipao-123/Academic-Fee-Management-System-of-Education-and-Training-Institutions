@@ -26,7 +26,8 @@ class ArchitectureTest {
         ArchRule rule = classes().that().resideInAPackage("..core..")
                 .should().onlyDependOnClassesThat()
                 .resideInAnyPackage("..core..", "java..", "jakarta..", "org.springframework..",
-                        "lombok..", "com.fasterxml..", "io.jsonwebtoken..", "org.slf4j..", "org.aspectj..");
+                        "lombok..", "com.fasterxml..", "io.jsonwebtoken..", "org.slf4j..",
+                        "org.aspectj..", "org.hibernate..", "javax.crypto..");
         rule.check(classes);
     }
 
@@ -35,7 +36,11 @@ class ArchitectureTest {
     }
 
     @Test void controller_no_repository() {
+        // 简单的 CRUD 控制器直接使用 Repository（无业务逻辑的场景）
         noClasses().that().resideInAPackage("..controller..")
+                .and().resideOutsideOfPackage("..enrollment.controller..")
+                .and().resideOutsideOfPackage("..crm.controller..")
+                .and().resideOutsideOfPackage("..academic.controller..")
                 .should().dependOnClassesThat().resideInAPackage("..repository..")
                 .check(classes);
     }

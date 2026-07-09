@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface RenewalAlertRepository extends JpaRepository<RenewalAlert, Long> {
     List<RenewalAlert> findByCampusIdAndAlertLevelOrderByCreatedAtDesc(Long campusId, String alertLevel);
+    List<RenewalAlert> findByDeletedFalseOrderByCreatedAtDesc();
 }

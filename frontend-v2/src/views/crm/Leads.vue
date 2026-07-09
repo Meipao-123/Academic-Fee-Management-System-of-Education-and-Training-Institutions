@@ -22,20 +22,23 @@
           <el-tag :type="statusTag(row.status)">{{ row.status }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="280">
+      <el-table-column label="操作" width="320">
         <template #default="{row}">
-          <el-button size="small" type="success" @click="convert(row.id)" v-if="row.status==='PENDING'">转化</el-button>
-          <el-dropdown @command="(cmd) => changeStatus(row.id, cmd)" style="margin-left:8px">
-            <el-button size="small">修改状态<el-icon><ArrowDown /></el-icon></el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="PENDING">待跟进</el-dropdown-item>
-                <el-dropdown-item command="FOLLOWING">跟进中</el-dropdown-item>
-                <el-dropdown-item command="LOST">已流失</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-          <el-button size="small" type="danger" @click="deleteLead(row.id)" style="margin-left:8px">删除</el-button>
+          <template v-if="row.status==='PENDING'">
+            <el-button size="small" type="primary" @click="changeStatus(row.id, 'FOLLOWING')">跟进中</el-button>
+            <el-button size="small" type="danger" @click="changeStatus(row.id, 'LOST')">已流失</el-button>
+          </template>
+          <template v-else-if="row.status==='FOLLOWING'">
+            <el-button size="small" type="success" @click="openConvert(row)">已转化</el-button>
+            <el-button size="small" type="danger" @click="changeStatus(row.id, 'LOST')">已流失</el-button>
+          </template>
+          <template v-else-if="row.status==='LOST'">
+            <el-tag type="info">已流失</el-tag>
+          </template>
+          <template v-else-if="row.status==='CONVERTED'">
+            <el-tag type="success">已转化</el-tag>
+          </template>
+          <el-button size="small" type="danger" plain @click="deleteLead(row.id)" style="margin-left:8px">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -58,6 +61,25 @@
         <el-button type="primary" @click="createLead">创建</el-button>
       </template>
     </el-dialog>
+
+    <!-- 转化对话框 -->
+    <el-dialog v-model="showConvert" title="转化为学员 — 选填信息" width="400px">
+      <el-form :model="convertForm" label-width="80px">
+        <el-form-item label="微信"><el-input v-model="convertForm.wechatId" placeholder="选填" /></el-form-item>
+        <el-form-item label="年龄段">
+          <el-select v-model="convertForm.ageGroup" placeholder="选填" clearable>
+            <el-option label="6-8岁" value="6-8" />
+            <el-option label="9-11岁" value="9-11" />
+            <el-option label="12-14岁" value="12-14" />
+            <el-option label="15岁+" value="15+" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showConvert = false">取消</el-button>
+        <el-button type="success" @click="doConvert">确认转化</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -67,6 +89,7 @@ import api from '../../api/index.js'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const leads = ref([]), loading = ref(false), showDialog = ref(false), statusFilter = ref(''), formRef = ref()
+const showConvert = ref(false), convertTargetId = ref(null), convertForm = ref({ wechatId: '', ageGroup: '' })
 const form = ref({ name: '', phone: '', source: 'WALK_IN' })
 const rules = {
   name: [{ required: true, message: '请输入姓名' }],
@@ -90,15 +113,25 @@ const createLead = async () => {
   loadLeads()
 }
 
-const convert = async (id) => {
-  await api.post(`/crm/leads/${id}/convert`, null, { params: { consultantId: 1 } })
-  ElMessage.success('已转化为学员')
-  loadLeads()
-}
-
 const changeStatus = async (id, status) => {
   await api.put(`/crm/leads/${id}/status?status=${status}`)
   ElMessage.success('状态已更新')
+  loadLeads()
+}
+
+const openConvert = (row) => {
+  convertTargetId.value = row.id
+  convertForm.value = { wechatId: '', ageGroup: '' }
+  showConvert.value = true
+}
+
+const doConvert = async () => {
+  const extras = {}
+  if (convertForm.value.wechatId) extras.wechatId = convertForm.value.wechatId
+  if (convertForm.value.ageGroup) extras.ageGroup = convertForm.value.ageGroup
+  await api.post(`/crm/leads/${convertTargetId.value}/convert`, extras, { params: { consultantId: 1 } })
+  ElMessage.success('已转化为学员')
+  showConvert.value = false
   loadLeads()
 }
 

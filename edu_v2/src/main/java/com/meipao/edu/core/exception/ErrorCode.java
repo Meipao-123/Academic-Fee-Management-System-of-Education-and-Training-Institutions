@@ -25,6 +25,8 @@ public enum ErrorCode {
     // ── ENR (02) ──
     ENR_ORDER_NOT_FOUND(20201, "订单不存在"),
     ENR_ORDER_CANNOT_CANCEL(20202, "订单当前状态不可取消"),
+    ENR_DUPLICATE_ENROLL(20203, "该学员已报名此班级，不可重复报名"),
+    ENR_CLASS_FULL(20204, "该班级已满员，无法继续报名"),
     ENR_PAYMENT_TIMEOUT(20401, "支付网关响应超时"),
 
     // ── ACA (03) ──

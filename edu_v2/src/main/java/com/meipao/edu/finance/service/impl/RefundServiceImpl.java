@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
-import java.util.List;
 
 @Slf4j
 @Service
@@ -22,12 +21,12 @@ import java.util.List;
 public class RefundServiceImpl implements RefundService {
 
     private final RefundRepository refundRepository;
+    private final com.meipao.edu.enrollment.repository.OrderRepository orderRepository;
 
     @Override
     @Auditable(action = "APPLY_REFUND", module = "FIN")
     @Transactional
     public Refund applyRefund(Long campusId, Long orderId, Long studentId, BigDecimal amount, String reason) {
-        // 系统计算退费金额（简化：按申请金额的90%计算，实际应调用策略模式）
         BigDecimal calculated = calculateRefund(orderId);
 
         Refund refund = Refund.builder()
@@ -53,7 +52,6 @@ public class RefundServiceImpl implements RefundService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.FIN_REFUND_NOT_FOUND));
 
         if (approved) {
-            // 简化审批流：APPLIED → FINANCE → APPROVED
             if (refund.getStatus() == Refund.RefundStatus.APPLIED) {
                 refund.setStatus(Refund.RefundStatus.FINANCE);
             } else if (refund.getStatus() == Refund.RefundStatus.FINANCE) {
@@ -62,7 +60,6 @@ public class RefundServiceImpl implements RefundService {
             }
         } else {
             refund.setStatus(Refund.RefundStatus.REJECTED);
-            throw new BusinessException(ErrorCode.FIN_REFUND_APPROVAL_DENIED);
         }
         refund = refundRepository.save(refund);
         log.info("退费审批: refundId={}, approved={}, newStatus={}", refundId, approved, refund.getStatus());
@@ -71,9 +68,14 @@ public class RefundServiceImpl implements RefundService {
 
     @Override
     public BigDecimal calculateRefund(Long orderId) {
-        // 简化计算：订单金额 × 0.9（实际应查询订单+已上课时+阶梯规则）
-        // 此处为骨架实现，完整策略见后续 CR 变更文档
-        return new BigDecimal("2699.10").setScale(2, RoundingMode.HALF_UP);
+        // 退费计算：已付金额 × 90%（扣除 10% 手续费）
+        return orderRepository.findById(orderId)
+                .map(order -> {
+                    BigDecimal paid = order.getPaidAmount() != null ? order.getPaidAmount() : BigDecimal.ZERO;
+                    if (paid.compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
+                    return paid.multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP);
+                })
+                .orElse(BigDecimal.ZERO);
     }
 
     @Override

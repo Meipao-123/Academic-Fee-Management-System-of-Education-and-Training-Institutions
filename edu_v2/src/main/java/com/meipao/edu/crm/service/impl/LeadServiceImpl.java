@@ -1,6 +1,7 @@
 package com.meipao.edu.crm.service.impl;
 
 import com.meipao.edu.core.annotation.Auditable;
+import com.meipao.edu.crm.model.dto.ConvertExtras;
 import com.meipao.edu.core.annotation.RequireCampus;
 import com.meipao.edu.core.exception.BusinessException;
 import com.meipao.edu.core.exception.ErrorCode;
@@ -48,7 +49,7 @@ public class LeadServiceImpl implements LeadService {
     @Override
     @Auditable(action = "CONVERT_LEAD", module = "CRM")
     @Transactional
-    public Lead convertToStudent(Long leadId, Long consultantId) {
+    public Lead convertToStudent(Long leadId, Long consultantId, ConvertExtras extras) {
         Lead lead = leadRepository.findById(leadId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CRM_LEAD_NOT_FOUND));
         lead.setStatus(Lead.LeadStatus.CONVERTED);
@@ -56,11 +57,43 @@ public class LeadServiceImpl implements LeadService {
 
         Student student = Student.builder()
                 .name(lead.getName())
-                .phone(lead.getPhone()).leadId(leadId)
+                .phone(lead.getPhone())
+                .wechatId(extras != null ? extras.wechatId() : null)
+                .ageGroup(extras != null ? extras.ageGroup() : null)
+                .leadId(leadId)
                 .consultantId(consultantId).status(Student.StudentStatus.ACTIVE).build();
         student.setCampusId(lead.getCampusId());
         studentRepository.save(student);
         log.info("线索转化: leadId={} -> studentId={}", leadId, student.getId());
         return lead;
+    }
+
+    @Override
+    @Transactional
+    public Lead updateStatus(Long leadId, Lead.LeadStatus status) {
+        Lead lead = leadRepository.findById(leadId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CRM_LEAD_NOT_FOUND));
+        lead.setStatus(status);
+        lead = leadRepository.save(lead);
+        // 当线索标记为已流失，级联更新对应学员状态
+        if (status == Lead.LeadStatus.LOST) {
+            studentRepository.findByLeadIdAndDeletedFalse(leadId).ifPresent(student -> {
+                student.setStatus(Student.StudentStatus.LOST);
+                studentRepository.save(student);
+                log.info("学员同步为流失状态: studentId={}, leadId={}", student.getId(), leadId);
+            });
+        }
+        log.info("线索状态更新: leadId={}, status={}", leadId, status);
+        return lead;
+    }
+
+    @Override
+    @Transactional
+    public void deleteLead(Long leadId) {
+        Lead lead = leadRepository.findById(leadId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CRM_LEAD_NOT_FOUND));
+        lead.setDeleted(true);
+        leadRepository.save(lead);
+        log.info("线索软删除: leadId={}", leadId);
     }
 }

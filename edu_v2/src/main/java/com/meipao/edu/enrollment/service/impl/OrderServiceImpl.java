@@ -4,6 +4,8 @@ import com.meipao.edu.core.annotation.Auditable;
 import com.meipao.edu.core.cache.CacheService;
 import com.meipao.edu.core.exception.BusinessException;
 import com.meipao.edu.core.exception.ErrorCode;
+import com.meipao.edu.crm.model.entity.HoursAccount;
+import com.meipao.edu.enrollment.model.entity.Course;
 import com.meipao.edu.enrollment.model.entity.EnrollmentOrder;
 import com.meipao.edu.enrollment.model.entity.Payment;
 import com.meipao.edu.enrollment.repository.OrderRepository;
@@ -28,10 +30,26 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final CacheService cacheService;
+    private final com.meipao.edu.enrollment.repository.ClassRepository classRepository;
+    private final com.meipao.edu.enrollment.repository.CourseRepository courseRepository;
+    private final com.meipao.edu.crm.repository.HoursAccountRepository hoursAccountRepository;
 
     @Override
     @Transactional
     public EnrollmentOrder createOrder(Long campusId, Long studentId, Long classId, String couponCode) {
+        // 校验：学员是否已报名该班级（未取消的订单）
+        List<EnrollmentOrder> existing = orderRepository.findByStudentIdAndClassIdAndDeletedFalse(studentId, classId);
+        boolean hasActive = existing.stream().anyMatch(o -> o.getStatus() != EnrollmentOrder.OrderStatus.CANCELLED);
+        if (hasActive) {
+            throw new BusinessException(ErrorCode.ENR_DUPLICATE_ENROLL);
+        }
+        // 校验：班级是否已满
+        var clazz = classRepository.findById(classId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ENR_ORDER_NOT_FOUND));
+        int currentOccupied = orderRepository.findEnrolledStudentIdsByClassId(classId).size();
+        if (currentOccupied >= clazz.getMaxCapacity()) {
+            throw new BusinessException(ErrorCode.ENR_CLASS_FULL);
+        }
         // 生成唯一订单号
         String orderNo = "ORD" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
 
@@ -58,6 +76,22 @@ public class OrderServiceImpl implements OrderService {
         order = orderRepository.save(order);
 
         log.info("订单创建: orderNo={}, studentId={}, amount={}", orderNo, studentId, totalAmount.subtract(discountAmount));
+
+        // 自动创建课时账户
+        Long courseId = clazz.getCourseId();
+        if (hoursAccountRepository.findByStudentIdAndCourseIdAndDeletedFalse(studentId, courseId).isEmpty()) {
+            Course course = courseRepository.findById(courseId).orElse(null);
+            int hours = course != null && course.getTotalHours() != null ? course.getTotalHours() : 30;
+            HoursAccount account = HoursAccount.builder()
+                    .studentId(studentId).courseId(courseId)
+                    .totalHours(BigDecimal.valueOf(hours))
+                    .consumedHours(BigDecimal.ZERO)
+                    .giftHours(BigDecimal.ZERO)
+                    .status("ACTIVE").build();
+            account.setCampusId(campusId);
+            hoursAccountRepository.save(account);
+            log.info("课时账户已创建: studentId={}, courseId={}, hours={}", studentId, courseId, hours);
+        }
         return order;
     }
 
@@ -92,10 +126,18 @@ public class OrderServiceImpl implements OrderService {
         payment.setCampusId(order.getCampusId());
         payment = paymentRepository.save(payment);
 
+        // 模拟支付成功：更新支付状态、订单状态和已付金额
+        payment.setStatus(Payment.PaymentStatus.CONFIRMED);
+        paymentRepository.save(payment);
+        order.setStatus(EnrollmentOrder.OrderStatus.PAID);
+        order.setPaidAmount(order.getTotalAmount().subtract(order.getDiscountAmount()));
+        orderRepository.save(order);
+
         // 缓存支付令牌（防重复支付，10分钟有效）
         cacheService.set("payment:idempotent:" + orderNo, "1", Duration.ofMinutes(10));
 
-        log.info("支付发起: orderNo={}, channel={}, transactionNo={}", orderNo, channel, transactionNo);
+        log.info("支付成功: orderNo={}, channel={}, transactionNo={}, amount={}",
+                orderNo, channel, transactionNo, payment.getAmount());
         return payment;
     }
 

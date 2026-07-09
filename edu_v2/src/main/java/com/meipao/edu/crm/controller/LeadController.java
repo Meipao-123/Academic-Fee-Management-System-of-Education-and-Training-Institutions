@@ -1,6 +1,7 @@
 package com.meipao.edu.crm.controller;
 
 import com.meipao.edu.core.model.dto.ApiResponse;
+import com.meipao.edu.crm.model.dto.ConvertExtras;
 import com.meipao.edu.crm.model.entity.Lead;
 import com.meipao.edu.crm.service.LeadService;
 import jakarta.validation.Valid;
@@ -31,8 +32,21 @@ public class LeadController {
 
     @PostMapping("/{leadId}/convert")
     public ApiResponse<Lead> convert(@PathVariable Long leadId,
-                                     @RequestParam Long consultantId) {
-        return ApiResponse.success(leadService.convertToStudent(leadId, consultantId));
+                                     @RequestParam Long consultantId,
+                                     @RequestBody(required = false) ConvertExtras extras) {
+        return ApiResponse.success(leadService.convertToStudent(leadId, consultantId, extras));
+    }
+
+    @PutMapping("/{leadId}/status")
+    public ApiResponse<Lead> updateStatus(@PathVariable Long leadId,
+                                          @RequestParam Lead.LeadStatus status) {
+        return ApiResponse.success(leadService.updateStatus(leadId, status));
+    }
+
+    @DeleteMapping("/{leadId}")
+    public ApiResponse<String> deleteLead(@PathVariable Long leadId) {
+        leadService.deleteLead(leadId);
+        return ApiResponse.success("deleted");
     }
 
     public record CreateLeadRequest(
